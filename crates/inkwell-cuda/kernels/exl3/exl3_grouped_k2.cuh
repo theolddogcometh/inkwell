@@ -19,7 +19,7 @@ template<bool Down, int R, int RM>
 __device__ __forceinline__ void grouped_moe_dp4a_narrow_k2_body(
     const char* __restrict__ bank, const int* __restrict__ descs,
     const char* __restrict__ xh, float* __restrict__ out, GroupedGeom geom) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int K = Down ? 512 : 2048, N = Down ? 2048 : 512;
     constexpr int NBLK = K / 32;
     constexpr int TN = N / 16;
@@ -103,7 +103,7 @@ __device__ __forceinline__ void grouped_moe_dp4a_narrow_k2_body(
 #pragma unroll
                 for (int r = 0; r < RM; ++r)
 #pragma unroll
-                    for (int k = 0; k < 4; ++k) dot[r][k] = __dp4a(a[r], weight[k], dot[r][k]);
+                    for (int k = 0; k < 4; ++k) dot[r][k] = inkwell_dp4a_s32(a[r], weight[k], dot[r][k]);
             }
 #pragma unroll
             for (int r = 0; r < RM; ++r) {
@@ -156,7 +156,7 @@ template<bool Down>
 __device__ __forceinline__ void grouped_moe_dp4a_r32_k2_body(
     const char* __restrict__ bank, const int* __restrict__ descs,
     const char* __restrict__ xh, float* __restrict__ out, GroupedGeom geom) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int K = Down ? 512 : 2048, N = Down ? 2048 : 512;
     constexpr int BM = 32;
     const int tile = blockIdx.z, p = Down ? 2 : blockIdx.y;
@@ -215,7 +215,7 @@ __device__ __forceinline__ void grouped_moe_dp4a_r32_k2_body(
 #pragma unroll
                 for (int i = 0; i < 4; ++i)
 #pragma unroll
-                    for (int j = 0; j < 4; ++j) dot[i][j] = __dp4a(x[i], w[j], dot[i][j]);
+                    for (int j = 0; j < 4; ++j) dot[i][j] = inkwell_dp4a_s32(x[i], w[j], dot[i][j]);
             }
 #pragma unroll
             for (int i = 0; i < 4; ++i) {
@@ -272,7 +272,7 @@ template<bool Down>
 __device__ __forceinline__ void grouped_moe_dp4a_wide_k2_body(
     const char* __restrict__ bank, const int* __restrict__ descs,
     const char* __restrict__ xh, float* __restrict__ out, GroupedGeom geom) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int K = Down ? 512 : 2048, N = Down ? 2048 : 512;
     const int tile = blockIdx.z, p = Down ? 2 : blockIdx.y;
     const int* desc = descs + tile * 66;
@@ -333,7 +333,7 @@ __device__ __forceinline__ void grouped_moe_dp4a_wide_k2_body(
 #pragma unroll
                 for (int i = 0; i < 4; ++i)
 #pragma unroll
-                    for (int j = 0; j < 4; ++j) dot[i][j] = __dp4a(x[i], w[j], dot[i][j]);
+                    for (int j = 0; j < 4; ++j) dot[i][j] = inkwell_dp4a_s32(x[i], w[j], dot[i][j]);
             }
 #pragma unroll
             for (int i = 0; i < 4; ++i) {

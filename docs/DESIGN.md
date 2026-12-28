@@ -1,6 +1,6 @@
 # Inkwell
 
-Rust-first inference engine for Inkling-2-Mini on a 16 GB RAM / 6 GB VRAM (GTX 1060, sm_61) rig.
+Rust-first inference engine for Inkling-2-Mini on a 16 GB RAM / 6 GB VRAM (GTX 1060, sm_61) rig. This Maxwell fork also source-builds for `sm_50`; see [MAXWELL.md](MAXWELL.md).
 Target: 50 tok/s decode.
 
 Style: follows BeautifulRust skills (rust-best-practices / rust-port / rust-review). Lints in `lints/` (from the skill) applied to the workspace. Builds cached by `kache`.

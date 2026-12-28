@@ -18,6 +18,9 @@
 #include <cuda_fp16.h>
 #include <cuda_runtime.h>
 
+#include "maxwell_dot4.cuh"
+#include "clang_ld_compat.cuh"
+
 namespace exl3 {
 
 // Quantize a centered integer bytesum to the nearest even multiple of four.
@@ -41,15 +44,9 @@ __host__ __device__ constexpr bool pairable_ka(int ka, int halfk) {
 }
 
 // Sum of the four bytes of p (dp4a with a 0x01 splat; exact, no fp math).
+// Maxwell uses the vmad byte-dot fallback in maxwell_dot4.cuh.
 __device__ __forceinline__ uint32_t bytesum_u32(uint32_t p, uint32_t add) {
-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 610
-    uint32_t r;
-    asm("dp4a.u32.u32 %0, %1, %2, %3;" : "=r"(r) : "r"(p), "r"(0x01010101u), "r"(add));
-    return r;
-#else
-    const uint32_t s = (p & 0x00FF00FFu) + ((p >> 8) & 0x00FF00FFu);
-    return ((s + (s >> 16)) & 0xFFFFu) + add;
-#endif
+    return inkwell_dp4a_u32(p, 0x01010101u, add);
 }
 
 // Low 16 bits * 0x83DCD12D mod 2^32 via two mul.wide.u16 products plus a

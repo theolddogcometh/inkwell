@@ -12,6 +12,7 @@
 #include <cuda_runtime.h>
 
 #include "inkling.h"
+#include "../exl3/clang_ld_compat.cuh"
 
 namespace ink {
 

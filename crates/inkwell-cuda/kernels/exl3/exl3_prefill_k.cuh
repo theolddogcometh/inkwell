@@ -527,7 +527,7 @@ template <int BM, int NTHR>
 __launch_bounds__(NTHR, 2) __global__ void exl3_q8_gemm_wide_kernel(
     const uint4* __restrict__ w, const int8_t* __restrict__ x,
     const float2* __restrict__ dx, float* __restrict__ out, int n, int k, int m) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     float kinv, koff;
     exl3::affine_consts(kinv, koff);
     const float residual = fmaf(510.f, kinv, koff);
@@ -634,7 +634,7 @@ __launch_bounds__(NTHR, 2) __global__ void exl3_q8_gemm_wide_kernel(
             for (int i = 0; i < RM; ++i) {
 #pragma unroll
                 for (int j = 0; j < RN; ++j) {
-                    iacc[i][j] = __dp4a(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
+                    iacc[i][j] = inkwell_dp4a_s32(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
                 }
             }
         }
@@ -668,7 +668,7 @@ __launch_bounds__(NTHR, 2) __global__ void exl3_q8_gemm_wide_kernel(
 __global__ void __launch_bounds__(256, 2) exl3_gemm_pf_dp4a(
     const uint32_t* trel, const int* xq, const float2* xs, float* out,
     int m, int tk, int tn, int ka, int hk) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int BM = 64;
     __shared__ __align__(16) int wx[2][8][68], xx[2][8][BM + 4];
     __shared__ float2 sx[2][BM];
@@ -759,7 +759,7 @@ __global__ void __launch_bounds__(256, 2) exl3_gemm_pf_dp4a(
 #pragma unroll
             for (int i = 0; i < 4; ++i)
 #pragma unroll
-                for (int j = 0; j < 4; ++j) dot[i][j] = __dp4a(x[i], w[j], dot[i][j]);
+                for (int j = 0; j < 4; ++j) dot[i][j] = inkwell_dp4a_s32(x[i], w[j], dot[i][j]);
         }
 #pragma unroll
         for (int i = 0; i < 4; ++i) {
@@ -782,7 +782,7 @@ __global__ void __launch_bounds__(256, 2) exl3_gemm_pf_dp4a(
 __global__ void __launch_bounds__(512, 1) exl3_gemm_pf_dp4a_bm128(
     const uint32_t* trel, const int* xq, const float2* xs, float* out,
     int m, int tk, int tn, int ka, int hk) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int BM = 128;
     __shared__ __align__(16) int wx[2][8][68], xx[2][8][BM + 4];
     __shared__ float2 sx[2][BM];
@@ -873,7 +873,7 @@ __global__ void __launch_bounds__(512, 1) exl3_gemm_pf_dp4a_bm128(
 #pragma unroll
             for (int i = 0; i < 4; ++i)
 #pragma unroll
-                for (int j = 0; j < 4; ++j) dot[i][j] = __dp4a(x[i], w[j], dot[i][j]);
+                for (int j = 0; j < 4; ++j) dot[i][j] = inkwell_dp4a_s32(x[i], w[j], dot[i][j]);
         }
 #pragma unroll
         for (int i = 0; i < 4; ++i) {

@@ -2,6 +2,8 @@
 
 **Inkwell** is a Rust and CUDA inference engine for Inkling-2-Mini and Qwen4-35B-A3B EXL3 checkpoints. It supports terminal chat, Pi, and an OpenAI-compatible HTTP server.
 
+This tree is a Maxwell fork of [ash-eriga/inkwell](https://github.com/ash-eriga/inkwell) v0.2.5 (`701b056c504e`). It keeps the upstream engine and adds `sm_50` source builds for Tesla M10 and other Maxwell cards. The upstream release binary is still `sm_61` SASS plus forward PTX, so it cannot load on Maxwell. Build this fork from source with `INKWELL_CUDA_ARCH=sm_50`. Details are in [docs/MAXWELL.md](docs/MAXWELL.md).
+
 ## Verified Benchmarks
 
 ### Historical Reference (`4438580`)
@@ -43,7 +45,7 @@ Local paired `eval/evaluator.py diagnostic` and `inkwell bench` runs on GTX 1060
 curl -fsSL https://raw.githubusercontent.com/ash-eriga/inkwell/master/install.sh | sh
 ```
 
-Release packages bundle the CUDA 12 runtime plus native `sm_61` SASS and embedded PTX for newer NVIDIA GPUs (`sm_75+`), and require a compatible NVIDIA driver. Updates and rollbacks are built in:
+The upstream installer fetches `ash-eriga/inkwell` release packages. Those packages bundle the CUDA 12 runtime plus native `sm_61` SASS and embedded PTX for newer NVIDIA GPUs (`sm_75+`), and they do not run on Maxwell. Use the source build below for `sm_50`. Updates and rollbacks are built in:
 
 ```bash
 inkwell update              # download latest release, verify SHA-256, swap atomically
@@ -60,9 +62,31 @@ export CUDA_HOME=/usr/local/cuda  # Set this to your toolkit directory.
 cargo build --release -p inkwell-cli --features server
 ```
 
-The binary is at `target/release/inkwell`. CUDA is enabled by default; omit `--features server` if you only need the CLI. The CUDA build defaults to `sm_61` and embeds PTX for forward compatibility, so newer NVIDIA GPUs can JIT the kernels. Set `INKWELL_CUDA_ARCH` to one architecture or a comma-separated list (for example `sm_75` or `sm_61,sm_75`) to emit native SASS for your GPU alongside PTX; both the Clang and nvcc kernel paths honor it. Set `INKWELL_CUDA_CC` if Clang is not installed at `/usr/bin/clang++`.
+The binary is at `target/release/inkwell`. CUDA is enabled by default; omit `--features server` if you only need the CLI. The CUDA build defaults to `sm_61` and embeds PTX for forward compatibility, so newer NVIDIA GPUs can JIT the kernels. Set `INKWELL_CUDA_ARCH` to one architecture or a comma-separated list (for example `sm_50`, `sm_75`, or `sm_61,sm_75`) to emit native SASS for your GPU alongside PTX; both the Clang and nvcc kernel paths honor it. Set `INKWELL_CUDA_CC` if Clang is not installed at `/usr/bin/clang++`.
+
+Maxwell (`sm_50`, including Tesla M10) needs a source build. CUDA 13 dropped Maxwell offline compilation, so use CUDA Toolkit 12.x. On Ubuntu, CUDA 12.0 rejects `g++` 13; set `INKWELL_NVCC_CXX=/usr/bin/g++-12`. Clang 18 through 20 do not declare `__ldcs`/`__ldcg`; this fork supplies those loads in `clang_ld_compat.cuh`.
+
+```bash
+export CUDA_HOME=/usr/local/cuda
+export INKWELL_CUDA_ARCH=sm_50
+export INKWELL_CUDA_CC=/usr/bin/clang++
+export INKWELL_NVCC_CXX=/usr/bin/g++-12   # needed when the default g++ is newer than CUDA 12.0 allows
+cargo build --release -p inkwell-cli --features server
+```
+
+On Maxwell, `dp4a` is replaced by four `vmad` byte multiplies. The Pascal `dp4a` prefill and grouped launches stay gated at compute capability 6.1 and are not used on `sm_50`.
 
 The examples below use `inkwell` on your `PATH`. You can also run `./target/release/inkwell` from the workspace.
+
+## Maxwell / Tesla M10
+
+Measured on one Tesla M10 (`sm_50`, 8 GB) with this fork, Qwen4-35B-A3B EXL3 `v3-12GB`, `--profile dedicated`, `ctx=4096`, 512-token prompt, `--max-tokens 256`, 1 warmup + 4 passes:
+
+| Workload | Decode | Prefill | Notes |
+| --- | ---: | ---: | --- |
+| Qwen4-35B-A3B `v3-12GB`, 4K | **14.8 tok/s median** | **46.7 tok/s mean** | `ram=10240/10240 (all)`, `ssd_reads=0`, GPU 0 peak 7718 MiB |
+
+Inkwell opens one GPU per process. Four copies of the same checkpoint ran together on a four-GPU M10 server, one process per card, and answered concurrent requests. See [docs/MAXWELL.md](docs/MAXWELL.md).
 
 ## Quick Start
 
@@ -172,7 +196,7 @@ See [the benchmark policy](docs/BENCHMARK_POLICY.md#developer-loop) and [`eval/R
 - `crates/inkwell-tokenizer/` — Byte-level GPT-4o BPE tokenizer with special-token support
 - `crates/inkwell-sampler/` — Penalty & top-k/top-p/min-p/temperature sampler
 - `crates/inkwell-{core,st,pager}/` — Core runtime crates
-- `docs/` — Architecture and porting notes
+- `docs/` — Architecture and porting notes, including [Maxwell `sm_50` notes](docs/MAXWELL.md)
 - `opt/` — Kernel microbenchmarks, optimization ledger, and measurement scripts
 
 ## Credits & Acknowledgments

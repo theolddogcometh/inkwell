@@ -79,7 +79,7 @@ template <int KA>
 __device__ __forceinline__ void fused_wide_128_body(
     const uint32_t* __restrict__ trel, const int8_t* __restrict__ x,
     const float2* __restrict__ dx, float* __restrict__ out, int n, int k, int m) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int BM = 128, BN = 64, RM = 4, RN = 8;
     constexpr int SW = BN + 4, SX = BM + 4;
     constexpr int WORDS = exl3::words_of(KA, 0);
@@ -182,7 +182,7 @@ __device__ __forceinline__ void fused_wide_128_body(
             for (int i = 0; i < RM; ++i)
 #pragma unroll
                 for (int j = 0; j < RN; ++j)
-                    iacc[i][j] = __dp4a(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
+                    iacc[i][j] = inkwell_dp4a_s32(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
         }
 #pragma unroll
         for (int i = 0; i < RM; ++i) {

@@ -1,4 +1,5 @@
 // One descriptor per 16-row tile: bank slot, valid rows, then pair IDs.
+#include "exl3_common.cuh"
 #include "exl3_grouped_geom.cuh"
 namespace {
 template<int R>
@@ -126,7 +127,7 @@ __global__ void grouped_had_out_scatter(const float* __restrict__ raw, float* __
 template<bool Down>
 __global__ void __launch_bounds__(128) grouped_moe_dp4a(const char* bank, const int* descs,
     const char* xh, float* out, GroupedGeom geom) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int K = Down ? 512 : 2048, N = Down ? 2048 : 512;
     const int tile = blockIdx.z, p = Down ? 2 : blockIdx.y;
     const int* desc = descs + tile * 18;
@@ -177,7 +178,7 @@ __global__ void __launch_bounds__(128) grouped_moe_dp4a(const char* bank, const 
                 for (int r=0; r<4; ++r)
                     #pragma unroll
                     for (int c=0; c<4; ++c)
-                        dot[r][c] = __dp4a(x[cur][j][rm+r],w[cur][j][rn+c],dot[r][c]);
+                        dot[r][c] = inkwell_dp4a_s32(x[cur][j][rm+r],w[cur][j][rn+c],dot[r][c]);
             }
             #pragma unroll
             for (int r=0; r<4; ++r) {
@@ -201,7 +202,7 @@ __global__ void __launch_bounds__(128) grouped_moe_dp4a(const char* bank, const 
     }
 #endif
 }
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
 __device__ __forceinline__ uint4 grouped_fetch_windows(
     const uint32_t* ring, const exl3::WinGeo& geo, bool paired) {
     return make_uint4(__ldg(ring+geo.m0), __ldg(ring+geo.m1),
@@ -226,7 +227,7 @@ __device__ __forceinline__ uint2 grouped_unpack_windows(
 template<bool Down>
 __global__ void __launch_bounds__(256, 2) grouped_moe_dp4a_wide(
     const char* bank, const int* descs, const char* xh, float* out, GroupedGeom geom) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     constexpr int K = Down ? 512 : 2048, N = Down ? 2048 : 512;
     const int tile = blockIdx.z, p = Down ? 2 : blockIdx.y;
     const int* desc = descs + tile * 66;
@@ -283,7 +284,7 @@ __global__ void __launch_bounds__(256, 2) grouped_moe_dp4a_wide(
 #pragma unroll
                 for (int i = 0; i < 4; ++i)
 #pragma unroll
-                    for (int j = 0; j < 4; ++j) dot[i][j] = __dp4a(x[i], w[j], dot[i][j]);
+                    for (int j = 0; j < 4; ++j) dot[i][j] = inkwell_dp4a_s32(x[i], w[j], dot[i][j]);
             }
 #pragma unroll
             for (int i = 0; i < 4; ++i) {

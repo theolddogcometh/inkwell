@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <cuda_runtime.h>
 
+#include "maxwell_dot4.cuh"
+
 namespace q4_hc_dp4a {
 
 template <int BM, int NTHR>
@@ -11,7 +13,7 @@ __device__ __forceinline__ void gemm_q8_dp4a_f16_body(
     const uint4* __restrict__ w, const uint4* __restrict__ x,
     const float* __restrict__ dx, const float* __restrict__ dw,
     float* __restrict__ out, int n, int k, int m) {
-#if __CUDA_ARCH__ >= 610
+#if __CUDA_ARCH__ >= 500
     if constexpr (BM == 64 || __CUDA_ARCH__ != 610) {
         constexpr int BN = 64, RM = 4, RN = 8;
         constexpr int SW = BN + 4, SX = BM + 4;
@@ -119,7 +121,7 @@ __device__ __forceinline__ void gemm_q8_dp4a_f16_body(
                 for (int i = 0; i < RM; ++i) {
 #pragma unroll
                     for (int j = 0; j < RN; ++j) {
-                        iacc[i][j] = __dp4a(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
+                        iacc[i][j] = inkwell_dp4a_s32(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
                     }
                 }
             }
@@ -268,7 +270,7 @@ __device__ __forceinline__ void gemm_q8_dp4a_f16_body(
                     for (int i = 0; i < RM; ++i) {
 #pragma unroll
                         for (int j = 0; j < RN; ++j) {
-                            iacc[i][j] = __dp4a(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
+                            iacc[i][j] = inkwell_dp4a_s32(static_cast<int>(wv[j]), xv[i], iacc[i][j]);
                         }
                     }
                 }

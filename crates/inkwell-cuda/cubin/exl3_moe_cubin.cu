@@ -16,11 +16,11 @@
 #include <cstring>
 #include <cstdint>
 
+#include "../kernels/exl3/maxwell_dot4.cuh"
+
 // master: ink_bytesum_u32 (dp4a byte-sum, exl3_common.cuh form)
 __device__ __forceinline__ uint32_t ink_bytesum_u32(uint32_t p, uint32_t add) {
-    uint32_t r;
-    asm("dp4a.u32.u32 %0, %1, %2, %3;" : "=r"(r) : "r"(p), "r"(0x01010101u), "r"(add));
-    return r;
+    return inkwell_dp4a_u32(p, 0x01010101u, add);
 }
 
 // stream-decode helpers shared with the MoE kernel (defined near inkwell_exl3_gemv_moe_s)

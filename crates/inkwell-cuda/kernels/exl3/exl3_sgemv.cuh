@@ -713,19 +713,7 @@ struct Q8Tile {
 };
 
 __device__ __forceinline__ int signed_dot4(unsigned a, int b) {
-#if defined(__CUDA_ARCH__) && __CUDA_ARCH__ >= 610
-    return __dp4a(static_cast<int>(a), b, 0);
-#else
-    const unsigned bu = static_cast<unsigned>(b);
-    int dot = 0;
-#pragma unroll
-    for (int i = 0; i < 4; ++i) {
-        const int x = static_cast<int>((a >> (8 * i)) & 255u);
-        const int y = static_cast<int>((bu >> (8 * i)) & 255u);
-        dot += (x < 128 ? x : x - 256) * (y < 128 ? y : y - 256);
-    }
-    return dot;
-#endif
+    return inkwell_dp4a_s32(static_cast<int>(a), b, 0);
 }
 
 template <int KA, int H, int NC>
