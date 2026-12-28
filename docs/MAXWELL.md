@@ -57,7 +57,9 @@ A successful `sm_50` build of this tree produced 24 cubins, all `sm_50`, with no
 
 ## Runtime
 
-The engine still gates the Pascal `dp4a` prefill and grouped paths at compute capability `>= 61` (`pf_dp4a_supported()` in `exl3_prefill.cu`). On Maxwell those launches stay off and the older GEMM path is used. The compiled Maxwell bodies exist so the `sm_50` image can be built.
+The int8 prefill and grouped kernels can launch on `sm_50` through the `vmad` fallback. `pf_dp4a_supported()` in `exl3_prefill.cu` now accepts compute capability `>= 50`. Pascal-only Q4 cubins and the `capability == 61` fused/k2 variants stay off on Maxwell.
+
+On Maxwell the default remains the FP32 prefill fallback. The int8 path raises prefill rate and, with the default MTP-4 decode path, lowers decode rate. Enable it with `INKWELL_EXL3_PF_DP4A=2`.
 
 Qwen4 opens GPU 0 only. A multi-card machine can run one process per GPU with `CUDA_VISIBLE_DEVICES`.
 
@@ -71,5 +73,7 @@ One Tesla M10, 8192 MiB, driver 550.54.15, Qwen4-35B-A3B EXL3 `v3-12GB`.
 - mean prefill **46.7 tok/s**
 - `ram=10240/10240 (all)`, `ssd_reads=0`
 - GPU 0 peak 7718 MiB
+
+The same bench with `INKWELL_EXL3_PF_DP4A=2` measured **52.2 tok/s** prefill and **13.6 tok/s** median decode. With `INKWELL_MTP_DRAFTS=0`, decode stayed **9.6 tok/s** on both paths and prefill rose from **46.7** to **52.1 tok/s**. A 32-token greedy reply matched the FP32 text.
 
 Four replica servers, one per M10, each held about 7.6 GiB. Concurrent requests completed on all four cards. Those servers are a deployment of this build, not a change to the engine's single-GPU open path.

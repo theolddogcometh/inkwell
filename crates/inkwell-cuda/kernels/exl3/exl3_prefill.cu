@@ -72,7 +72,10 @@ static int pf_dp4a_capability() {
     return capability;
 }
 
-static bool pf_dp4a_supported() { return pf_dp4a_capability() >= 61; }
+// sm_61+ has hardware dp4a. sm_50 runs the same int8 kernels through the
+// vmad byte-dot fallback in maxwell_dot4.cuh. Pascal-only cubin and k2
+// variants stay gated on capability == 61 below.
+static bool pf_dp4a_supported() { return pf_dp4a_capability() >= 50; }
 
 static void launch_dp4a(const uint32_t* trel, const int* q, const float* scales, float* t,
     int m, int tk, int tn, int ka, int hk, cudaStream_t st) {

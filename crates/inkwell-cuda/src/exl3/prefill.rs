@@ -177,13 +177,26 @@ pub fn pf_dp4a_enabled() -> bool {
 }
 
 /// Prefill DP4A mode: disabled, fused trellis, or hybrid staged Q8.
+///
+/// Pascal and newer default to the hybrid path. Maxwell can run the same
+/// kernels through the `vmad` fallback, but the default MTP decode path is
+/// slower there, so an unset mode stays on the FP32 prefill fallback unless
+/// `INKWELL_EXL3_PF_DP4A` is set explicitly.
 pub fn pf_dp4a_mode() -> u8 {
     static MODE: std::sync::OnceLock<u8> = std::sync::OnceLock::new();
     *MODE.get_or_init(|| match inkwell_core::runtime_config::startup_var("INKWELL_EXL3_PF_DP4A").as_deref() {
         Ok("1") => 1,
-        Ok("2") | Err(_) => 2,
+        Ok("2") => 2,
+        Err(_) => default_pf_dp4a_mode(),
         _ => 0,
     })
+}
+
+fn default_pf_dp4a_mode() -> u8 {
+    match crate::sys::device_info(0) {
+        Ok(info) if info.compute_capability < (6, 1) => 0,
+        _ => 2,
+    }
 }
 
 /// Producer feeding a prefill GEMM.
