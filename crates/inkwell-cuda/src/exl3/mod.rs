@@ -99,4 +99,4 @@ mod prefill;
 pub use prefill::{had_in_pf, pf_swiglu, had_out_pf, gemm_pf, pf_dp4a_enabled, pf_dp4a_mode, PfInput, try_pf_fused};
 
 mod grouped;
-pub use grouped::{GroupedProj, GroupedGeom, grouped_supported, grouped};
+pub use grouped::{GroupedProj, GroupedGeom, grouped_supported, grouped_supported_for_rows, grouped};
