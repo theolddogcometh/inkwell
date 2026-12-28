@@ -31,30 +31,8 @@ pub struct GroupedGeom {
 /// Whether grouped prefill can launch on the current CUDA device.
 #[must_use]
 pub fn grouped_supported() -> bool {
-    grouped_supported_for_rows(usize::MAX)
-}
-
-/// Whether grouped MoE can launch for this row count.
-///
-/// Maxwell `vmad` grouped kernels help large prefill waves. The same kernels
-/// slow the 2-5 row MTP verify batches, so decode and verify stay on the
-/// existing MoE path when compute capability is below 6.1.
-#[must_use]
-pub fn grouped_supported_for_rows(rows: usize) -> bool {
     // SAFETY: the query has no pointer arguments.
-    if unsafe { inkwell_exl3_grouped_supported() } == 0 {
-        return false;
-    }
-    if rows > 5 {
-        return true;
-    }
-    static MAXWELL: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    let maxwell = *MAXWELL.get_or_init(|| {
-        crate::sys::device_info(0)
-            .map(|info| info.compute_capability < (6, 1))
-            .unwrap_or(false)
-    });
-    !maxwell
+    unsafe { inkwell_exl3_grouped_supported() != 0 }
 }
 
 /// Enqueue the five grouped prefill stages.

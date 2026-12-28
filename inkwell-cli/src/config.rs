@@ -5,18 +5,6 @@ use serde::{Deserialize, Serialize};
 const DESKTOP_VRAM_RESERVE_MIB: usize = 1024;
 const LEGACY_DESKTOP_VRAM_RESERVE_MIB: usize = 1120;
 
-fn default_pf_dp4a_mode() -> &'static str {
-    #[cfg(feature = "cuda")]
-    {
-        if let Ok(info) = inkwell_cuda::sys::device_info(0) {
-            if info.compute_capability < (6, 1) {
-                return "0";
-            }
-        }
-    }
-    "2"
-}
-
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(rename_all = "snake_case")]
 pub(crate) enum MachineProfile {
@@ -192,7 +180,7 @@ impl UserConfig {
             set("INKWELL_Q4_NO_DP", "1".into());
         }
         set("INKWELL_Q4_GRAPHS", "1".into());
-        set("INKWELL_EXL3_PF_DP4A", default_pf_dp4a_mode().into());
+        set("INKWELL_EXL3_PF_DP4A", "2".into());
         if let Some(cap) = r.vram_cap_mib {
             set("INKWELL_Q4_VRAM_CAP_MB", cap.to_string());
         }

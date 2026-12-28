@@ -74,7 +74,7 @@ export INKWELL_NVCC_CXX=/usr/bin/g++-12   # needed when the default g++ is newer
 cargo build --release -p inkwell-cli --features server
 ```
 
-On Maxwell, `dp4a` is replaced by four `vmad` byte multiplies. `INKWELL_EXL3_PF_DP4A=2` uses those int8 kernels for prefill. Decode and MTP verify stay on the FP32 fallback. The default Maxwell path stays on the FP32 prefill fallback.
+On Maxwell, `dp4a` is replaced by four `vmad` byte multiplies. The int8 prefill path is not bit-exact with the FP32 GEMM, so Maxwell stays on that FP32 fallback.
 
 The examples below use `inkwell` on your `PATH`. You can also run `./target/release/inkwell` from the workspace.
 
@@ -84,8 +84,7 @@ Measured on one Tesla M10 (`sm_50`, 8 GB) with this fork, Qwen4-35B-A3B EXL3 `v3
 
 | Workload | Decode | Prefill | Notes |
 | --- | ---: | ---: | --- |
-| Qwen4-35B-A3B `v3-12GB`, 4K, FP32 fallback | **14.8 tok/s median** | **46.7 tok/s mean** | `ram=10240/10240 (all)`, `ssd_reads=0`, GPU 0 peak 7718 MiB |
-| same bench, `INKWELL_EXL3_PF_DP4A=2` | decode stays on the GEMV path | **~52 tok/s mean** | int8/`vmad` prefill; not bit-exact with the FP32 fallback |
+| Qwen4-35B-A3B `v3-12GB`, 4K | **14.8 tok/s median** | **46.7 tok/s mean** | `ram=10240/10240 (all)`, `ssd_reads=0`, GPU 0 peak 7718 MiB |
 
 Inkwell opens one GPU per process. Four copies of the same checkpoint ran together on a four-GPU M10 server, one process per card, and answered concurrent requests. See [docs/MAXWELL.md](docs/MAXWELL.md).
 

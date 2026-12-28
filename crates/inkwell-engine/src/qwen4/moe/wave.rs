@@ -64,13 +64,13 @@ pub(super) fn prepare_wave(
     let grouped_range = (cap != 0 && exl3::pf_dp4a_enabled()
         && policy.narrow_dp4a
         && k2_shapes
-        && exl3::grouped_supported_for_rows(rows)).then_some(policy.narrow_range);
+        && exl3::grouped_supported()).then_some(policy.narrow_range);
     let mid_cap = if all_k2 { grouped_cap_for::<32>(xh.len(), gu.len(), raw.len(), desc.len()) } else { 0 };
     let wide_cap = grouped_cap_for::<64>(xh.len(), gu.len(), raw.len(), desc.len());
     let wide_max = (wide_cap != 0 && exl3::pf_dp4a_enabled()
         && policy.wide_grouped
         && k2_shapes
-        && exl3::grouped_supported_for_rows(rows)).then_some(policy.wide_max);
+        && exl3::grouped_supported()).then_some(policy.wide_max);
     let mut wide = Vec::<(u32, Vec<i32>)>::new();
     let mut mid = Vec::<(u32, Vec<i32>)>::new();
     let mut grouped = Vec::<(u32, Vec<i32>)>::new();
